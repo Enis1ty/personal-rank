@@ -1,0 +1,1650 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enis1ty's Personal Rank</title>
+  <style>
+    :root {
+      --bg: #111317;
+      --bg-soft: #171a20;
+      --panel: #1d2128;
+      --panel-2: #222733;
+      --line: #323947;
+      --line-soft: #2a303b;
+      --text: #e7eaf0;
+      --muted: #a7afbd;
+      --muted-2: #7c8594;
+      --accent: #8ab4f8;
+      --accent-2: #d7a5c9;
+      --danger: #ff7b86;
+      --good: #a6e3a1;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% -10%, rgba(138, 180, 248, 0.18), transparent 34%),
+        radial-gradient(circle at 92% 8%, rgba(215, 165, 201, 0.14), transparent 30%),
+        var(--bg);
+      font: 14px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(18px);
+      background: rgba(18, 21, 27, 0.78);
+      transform: translateY(0);
+      transition: transform .24s ease, opacity .24s ease;
+      will-change: transform;
+    }
+    .topbar.is-hidden {
+      transform: translateY(-112%);
+      opacity: .04;
+      pointer-events: none;
+    }
+
+    .topbar-inner {
+      width: min(1160px, calc(100% - 28px));
+      margin: 0 auto;
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .logo-badge {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      color: #111317;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 10px 28px rgba(138,180,248,.22);
+    }
+
+    .nav {
+      display: flex;
+      gap: 4px;
+      margin-left: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav::-webkit-scrollbar { display: none; }
+
+    .nav button {
+      border: 0;
+      color: var(--muted);
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .nav button:hover, .nav button.active {
+      color: var(--text);
+      background: rgba(138,180,248,.14);
+    }
+
+    .header-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      color: var(--text);
+      background: var(--panel-2);
+      border-radius: 999px;
+      padding: 8px 13px;
+      transition: .15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: rgba(138,180,248,.6); }
+    .btn.primary {
+      border-color: transparent;
+      color: #101318;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .btn.ghost { background: transparent; }
+    .btn.danger { color: var(--danger); }
+    .btn.small { padding: 6px 10px; font-size: 12px; }
+
+    .page {
+      width: min(1160px, calc(100% - 28px));
+      margin: 26px auto 64px;
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 22px;
+    }
+
+    .sidebar, .content, .modal-card {
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(29, 33, 40, 0.78);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+    }
+
+    .sidebar {
+      height: fit-content;
+      padding: 16px;
+      position: sticky;
+      top: 86px;
+    }
+
+    .side-title {
+      color: var(--muted-2);
+      font-size: 12px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      margin: 4px 0 10px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.06);
+    }
+    .stat b { display: block; font-size: 22px; line-height: 1.2; }
+    .stat span { color: var(--muted-2); font-size: 12px; }
+
+    .category-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .category-list button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      text-align: left;
+    }
+    .category-list button:hover, .category-list button.active {
+      color: var(--text);
+      background: rgba(138,180,248,.12);
+    }
+
+    .content { padding: 18px; }
+
+    .title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 32px);
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+    }
+    .subtitle {
+      margin-top: 6px;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) 150px 150px;
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .field, .textarea, .select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: var(--text);
+      outline: none;
+      background: rgba(12,14,18,.55);
+      padding: 10px 12px;
+    }
+    .field:focus, .textarea:focus, .select:focus { border-color: rgba(138,180,248,.8); }
+    .textarea { resize: vertical; min-height: 112px; }
+
+    .browser-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 13px;
+    }
+
+    .item {
+      position: relative;
+      display: grid;
+      grid-template-columns: 92px 1fr auto;
+      gap: 16px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.07);
+      background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.025));
+      transition: .16s ease;
+    }
+    .item:hover { transform: translateY(-2px); border-color: rgba(138,180,248,.35); }
+
+    .cover-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      width: 92px;
+    }
+    .cover-wrap {
+      position: relative;
+      width: 92px;
+      height: 128px;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #262b35;
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .cover-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .rank-no {
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+      border-radius: 999px;
+      color: #101318;
+      font-weight: 900;
+      font-size: 11px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 8px 24px rgba(138,180,248,.18);
+    }
+
+    .inner h3 {
+      margin: 2px 0 8px;
+      font-size: 18px;
+      line-height: 1.35;
+    }
+    .meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 24px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.08);
+      color: var(--muted);
+      background: rgba(255,255,255,.04);
+      font-size: 12px;
+    }
+    .score {
+      color: #101318;
+      border-color: transparent;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffe7a8, #ffc2df);
+    }
+    .rank-pill {
+      color: #101318;
+      border-color: transparent;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .review {
+      margin: 0;
+      color: #d9deea;
+      white-space: pre-wrap;
+      background: rgba(9,11,15,.28);
+      border: 1px solid rgba(255,255,255,.055);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .review-label {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted-2);
+      font-size: 12px;
+    }
+
+    .actions {
+      display: flex;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 190px;
+      justify-content: flex-end;
+    }
+    .rank-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+      width: auto;
+    }
+
+    .empty {
+      display: none;
+      padding: 46px 20px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 16px;
+      background: rgba(255,255,255,.025);
+    }
+    .empty.show { display: block; }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      z-index: 50;
+      background: rgba(4, 6, 10, 0.68);
+      backdrop-filter: blur(10px);
+    }
+    .modal.show { display: grid; }
+    .modal-card {
+      width: min(740px, 100%);
+      max-height: min(92vh, 860px);
+      overflow: auto;
+      padding: 20px;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .modal-head h2 { margin: 0; font-size: 22px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 140px;
+      gap: 14px;
+    }
+    .form-row { margin-bottom: 12px; }
+    .form-row label {
+      display: block;
+      margin: 0 0 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .cover-preview {
+      width: 140px;
+      height: 196px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(255,255,255,.04);
+    }
+    .cover-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .file-note { color: var(--muted-2); font-size: 12px; margin-top: 6px; }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line-soft);
+    }
+
+
+    .cover-search-panel {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid rgba(138,180,248,.18);
+      border-radius: 14px;
+      background: rgba(138,180,248,.055);
+    }
+    .cover-search-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .cover-search-head strong { display: block; font-size: 13px; }
+    .cover-search-head span { display: block; color: var(--muted-2); font-size: 12px; }
+    .cover-source-row {
+      display: grid;
+      grid-template-columns: minmax(120px, 1fr) auto;
+      gap: 8px;
+      margin: 8px 0 8px;
+    }
+    .cover-source-tip {
+      color: var(--muted-2);
+      font-size: 12px;
+      margin: 4px 0 8px;
+    }
+    .cover-search-status {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 4px 0 10px;
+    }
+    .cover-results {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+      max-height: 280px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+    .cover-card {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 13px;
+      padding: 8px;
+      color: var(--text);
+      background: rgba(9,11,15,.38);
+      text-align: left;
+      transition: .15s ease;
+    }
+    .cover-card:hover, .cover-card.active {
+      transform: translateY(-1px);
+      border-color: rgba(138,180,248,.72);
+      background: rgba(138,180,248,.11);
+    }
+    .cover-card img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      display: block;
+      border-radius: 9px;
+      margin-bottom: 7px;
+      background: #262b35;
+    }
+    .cover-card-title {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 36px;
+      font-size: 12px;
+      line-height: 1.45;
+      font-weight: 700;
+    }
+    .cover-card-meta {
+      margin-top: 3px;
+      color: var(--muted-2);
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .backup {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line-soft);
+    }
+    #importFile { display: none; }
+
+    .back-to-top {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(22px, env(safe-area-inset-bottom));
+      z-index: 40;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.16);
+      color: var(--text);
+      background: rgba(29, 33, 40, .58);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 14px 34px rgba(0,0,0,.28);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      line-height: 1;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px) scale(.96);
+      transition: opacity .18s ease, transform .18s ease, border-color .18s ease;
+    }
+    .back-to-top.show {
+      opacity: .82;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    .back-to-top:hover {
+      opacity: 1;
+      border-color: rgba(138,180,248,.58);
+      transform: translateY(-1px) scale(1.02);
+    }
+
+    @media (max-width: 860px) {
+      .page { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .toolbar { grid-template-columns: 1fr; }
+      .topbar-inner { flex-wrap: wrap; padding: 10px 0; }
+      .header-actions { margin-left: 0; width: 100%; justify-content: flex-end; }
+    }
+
+    @media (max-width: 640px) {
+      .item { grid-template-columns: 92px 1fr; }
+      .cover-col { width: 92px; }
+      .cover-wrap { width: 92px; height: 128px; }
+      .rank-no { font-size: 10px; padding: 0 9px; }
+      .actions { grid-column: 1 / -1; justify-content: flex-start; }
+      .form-grid { grid-template-columns: 1fr; }
+      .cover-preview { width: 120px; height: 168px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="logo" href="#" aria-label="我的作品排名首页">
+        <span class="logo-badge">★</span>
+        <span>Enis1ty's Personal Rank</span>
+      </a>
+      <nav class="nav" id="topNav" aria-label="分类导航"></nav>
+      <div class="header-actions">
+        <button class="btn ghost" id="exportBtn" type="button">导出备份</button>
+        <button class="btn primary" id="addBtn" type="button">+ 添加作品</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <aside class="sidebar">
+      <div class="side-title">Collection</div>
+      <div class="stat-grid">
+        <div class="stat"><b id="totalCount">0</b><span>收录</span></div>
+        <div class="stat"><b id="avgScore">0.0</b><span>均分</span></div>
+        <div class="stat"><b id="topScore">0.0</b><span>最高分</span></div>
+        <div class="stat"><b id="catCount">0</b><span>分类</span></div>
+      </div>
+      <div class="side-title">Categories</div>
+      <div class="category-list" id="sideCategories"></div>
+      <div class="backup">
+        <button class="btn small" id="importBtn" type="button">导入 JSON</button>
+        <button class="btn small danger" id="resetBtn" type="button">恢复示例</button>
+        <input id="importFile" type="file" accept="application/json,.json" />
+      </div>
+    </aside>
+
+    <section class="content">
+      <div class="title-row">
+        <div>
+          <h1 id="pageTitle">全部作品排名</h1>
+          <div class="subtitle">参考 Bangumi 的列表结构：现在以手动排名为主，评分只作为参考；标题下方展示基础信息和“我的评价”。</div>
+        </div>
+        <button class="btn primary" id="addBtn2" type="button">添加新条目</button>
+      </div>
+
+      <div class="toolbar">
+        <input class="field" id="searchInput" type="search" placeholder="搜索名称或评价……" />
+        <select class="select" id="sortSelect" aria-label="排序方式">
+          <option value="rank">按手动排名</option>
+          <option value="score">按评分从高到低</option>
+          <option value="updated">按最近修改</option>
+          <option value="name">按名称 A-Z</option>
+        </select>
+        <select class="select" id="categorySelect" aria-label="当前分类"></select>
+      </div>
+
+      <ul id="browserItemList" class="browser-list"></ul>
+      <div id="emptyState" class="empty">
+        暂时没有匹配的作品。可以换个关键词，或者点右上角添加一条新的排名。
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="editorModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <form class="modal-card" id="workForm">
+      <div class="modal-head">
+        <h2 id="modalTitle">添加作品</h2>
+        <button class="btn ghost" id="closeModalBtn" type="button">关闭</button>
+      </div>
+      <input type="hidden" id="workId" />
+      <input type="hidden" id="coverData" />
+      <div class="form-grid">
+        <div>
+          <div class="form-row">
+            <label for="workName">作品名称</label>
+            <input class="field" id="workName" required maxlength="80" placeholder="例如：星际牛仔 / 盗梦空间 / 艾尔登法环" />
+          </div>
+          <div class="form-row">
+            <label for="workCategory">分类</label>
+            <select class="select" id="workCategory" required></select>
+          </div>
+          <div class="form-row">
+            <label for="workScore">评分（0–10，可保留一位小数）</label>
+            <input class="field" id="workScore" required type="number" min="0" max="10" step="0.1" placeholder="9.5" />
+          </div>
+          <div class="form-row">
+            <label for="workRank">目标全站名次</label>
+            <input class="field" id="workRank" type="number" min="1" step="1" placeholder="留空则按评分自动插入" />
+            <div class="file-note">新增时填 5，会插入全站第 5 名；不填则按评分自动插入到合适位置，评分相同会排在同分作品后面。</div>
+          </div>
+          <div class="form-row">
+            <label for="coverUrl">封面链接（可选）</label>
+            <input class="field" id="coverUrl" type="url" placeholder="https://..." />
+          </div>
+          <div class="form-row">
+            <label for="coverFile">上传封面（优先使用本地上传）</label>
+            <input class="field" id="coverFile" type="file" accept="image/*" />
+            <div class="file-note">上传后的封面会以 Base64 形式保存在浏览器本地 localStorage 中。</div>
+          </div>
+          <div class="cover-search-panel">
+            <div class="cover-search-head">
+              <div>
+                <strong>自动封面候选</strong>
+                <span>输入作品标题后自动搜索；同名作品可手动挑选。</span>
+              </div>
+              <button class="btn small" id="coverSearchBtn" type="button">搜索封面</button>
+            </div>
+            <div class="cover-source-row">
+              <select class="select" id="coverSource" aria-label="封面搜索来源">
+                <option value="auto">自动选择来源</option>
+                <option value="bangumi">只搜 Bangumi</option>
+                <option value="tmdb">只搜 TMDB</option>
+                <option value="all">Bangumi + TMDB 都搜</option>
+              </select>
+              <button class="btn small" id="tmdbTokenBtn" type="button">TMDB 设置</button>
+            </div>
+            <div class="cover-source-tip" id="coverSourceTip">动画/漫画/小说/游戏默认 Bangumi；电影/电视剧默认 TMDB。TMDB 需要在本机保存一次 Read Access Token。</div>
+            <div class="cover-search-status" id="coverSearchStatus">输入至少 2 个字后会自动查找候选封面。</div>
+            <div class="cover-results" id="coverResults"></div>
+          </div>
+        </div>
+        <div>
+          <label>封面预览</label>
+          <div class="cover-preview"><img id="coverPreview" alt="封面预览" /></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="workReview">我的评价</label>
+        <textarea class="textarea" id="workReview" required maxlength="800" placeholder="这里替代原 Bangumi 标题下方的制作信息/详细信息。可以写短评、推荐理由、缺点、观看时间等。"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn ghost" type="button" id="cancelBtn">取消</button>
+        <button class="btn primary" type="submit">保存作品</button>
+      </div>
+    </form>
+  </div>
+
+  <button class="back-to-top" id="backToTopBtn" type="button" aria-label="返回顶部" title="返回顶部">↑</button>
+
+  <script>
+    const STORAGE_KEY = 'personal-bangumi-rank-v1';
+    const TMDB_TOKEN_KEY = 'personal-bangumi-rank-tmdb-token';
+    const CATEGORIES = ['动画', '漫画', '游戏', '电影', '电视剧', '小说'];
+    const BANGUMI_API_ENDPOINT = 'https://api.bgm.tv/v0/search/subjects';
+    const BANGUMI_TYPE_MAP = { 动画: [2], 漫画: [1], 小说: [1], 游戏: [4], 电影: [6], 电视剧: [6] };
+    const TMDB_API_BASE = 'https://api.themoviedb.org/3';
+    const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w500';
+    const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="300" height="420" viewBox="0 0 300 420">
+        <defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#8ab4f8"/><stop offset="1" stop-color="#d7a5c9"/></linearGradient></defs>
+        <rect width="300" height="420" rx="24" fill="#222733"/>
+        <rect x="28" y="28" width="244" height="364" rx="18" fill="url(#g)" opacity=".22"/>
+        <text x="150" y="205" text-anchor="middle" fill="#e7eaf0" font-family="Arial" font-size="26" font-weight="700">NO COVER</text>
+        <text x="150" y="240" text-anchor="middle" fill="#a7afbd" font-family="Arial" font-size="15">Enis1ty Rank</text>
+      </svg>`);
+
+    const demoItems = [
+      {
+        id: crypto.randomUUID(),
+        category: '动画',
+        name: '攻壳机动队 S.A.C. 2nd GIG',
+        score: 9.8,
+        order: 1,
+        cover: 'https://lain.bgm.tv/r/400/pic/cover/l/a6/66/326_D8wjw.jpg',
+        review: '政治、技术与个体意识的讨论非常成熟。不是单纯靠设定取胜，而是把社会系统里的灰色地带讲得很有重量。',
+        createdAt: Date.now() - 600000,
+        updatedAt: Date.now() - 600000
+      },
+      {
+        id: crypto.randomUUID(),
+        category: '动画',
+        name: '星际牛仔',
+        score: 9.6,
+        order: 2,
+        cover: 'https://lain.bgm.tv/r/400/pic/cover/l/c2/4c/253_jJJj9.jpg',
+        review: '氛围、音乐和单元剧节奏都很稳。结尾的余味很长，适合放在动画榜单的前排。',
+        createdAt: Date.now() - 500000,
+        updatedAt: Date.now() - 500000
+      },
+      {
+        id: crypto.randomUUID(),
+        category: '游戏',
+        name: '艾尔登法环',
+        score: 9.5,
+        order: 1,
+        cover: '',
+        review: '探索欲被地图结构持续调动，开放世界与魂系战斗结合得足够自然。部分重复内容可以接受。',
+        createdAt: Date.now() - 400000,
+        updatedAt: Date.now() - 400000
+      },
+      {
+        id: crypto.randomUUID(),
+        category: '电影',
+        name: '盗梦空间',
+        score: 9.2,
+        order: 1,
+        cover: '',
+        review: '概念足够清楚，商业片节奏漂亮。重看时会更关注剪辑和配乐如何支撑层级结构。',
+        createdAt: Date.now() - 300000,
+        updatedAt: Date.now() - 300000
+      },
+      {
+        id: crypto.randomUUID(),
+        category: '漫画',
+        name: '三月的狮子',
+        score: 9.4,
+        order: 1,
+        cover: '',
+        review: '人物情绪写得细，温柔但不软弱。适合做“私人榜单”里带有长期陪伴感的一类作品。',
+        createdAt: Date.now() - 200000,
+        updatedAt: Date.now() - 200000
+      }
+    ];
+
+    let items = loadItems();
+    let selectedCategory = '全部';
+    let editingId = null;
+    let coverSearchTimer = null;
+    let coverSearchController = null;
+    let currentCoverCandidates = [];
+
+    const els = {
+      topNav: document.getElementById('topNav'),
+      sideCategories: document.getElementById('sideCategories'),
+      categorySelect: document.getElementById('categorySelect'),
+      browserItemList: document.getElementById('browserItemList'),
+      emptyState: document.getElementById('emptyState'),
+      searchInput: document.getElementById('searchInput'),
+      sortSelect: document.getElementById('sortSelect'),
+      pageTitle: document.getElementById('pageTitle'),
+      totalCount: document.getElementById('totalCount'),
+      avgScore: document.getElementById('avgScore'),
+      topScore: document.getElementById('topScore'),
+      catCount: document.getElementById('catCount'),
+      modal: document.getElementById('editorModal'),
+      modalTitle: document.getElementById('modalTitle'),
+      form: document.getElementById('workForm'),
+      workId: document.getElementById('workId'),
+      workName: document.getElementById('workName'),
+      workCategory: document.getElementById('workCategory'),
+      workScore: document.getElementById('workScore'),
+      workRank: document.getElementById('workRank'),
+      coverUrl: document.getElementById('coverUrl'),
+      coverFile: document.getElementById('coverFile'),
+      coverSource: document.getElementById('coverSource'),
+      coverSourceTip: document.getElementById('coverSourceTip'),
+      coverSearchBtn: document.getElementById('coverSearchBtn'),
+      tmdbTokenBtn: document.getElementById('tmdbTokenBtn'),
+      coverSearchStatus: document.getElementById('coverSearchStatus'),
+      coverResults: document.getElementById('coverResults'),
+      coverData: document.getElementById('coverData'),
+      coverPreview: document.getElementById('coverPreview'),
+      workReview: document.getElementById('workReview'),
+      importFile: document.getElementById('importFile'),
+      backToTopBtn: document.getElementById('backToTopBtn')
+    };
+
+    function loadItems() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        const parsed = saved ? JSON.parse(saved) : demoItems;
+        return normalizeItems(Array.isArray(parsed) ? parsed : demoItems);
+      } catch (error) {
+        console.warn('读取本地数据失败，已加载示例数据。', error);
+        return normalizeItems(demoItems);
+      }
+    }
+
+    function saveItems() {
+      normalizeOrders();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function init() {
+      renderCategoryControls();
+      bindEvents();
+      render();
+    }
+
+    function bindEvents() {
+      document.getElementById('addBtn').addEventListener('click', () => openEditor());
+      document.getElementById('addBtn2').addEventListener('click', () => openEditor());
+      document.getElementById('closeModalBtn').addEventListener('click', closeEditor);
+      document.getElementById('cancelBtn').addEventListener('click', closeEditor);
+      document.getElementById('exportBtn').addEventListener('click', exportJson);
+      document.getElementById('importBtn').addEventListener('click', () => els.importFile.click());
+      document.getElementById('resetBtn').addEventListener('click', resetDemo);
+      els.importFile.addEventListener('change', importJson);
+      els.searchInput.addEventListener('input', render);
+      els.sortSelect.addEventListener('change', render);
+      els.categorySelect.addEventListener('change', (event) => {
+        selectedCategory = event.target.value;
+        renderCategoryControls();
+        render();
+      });
+      els.workName.addEventListener('input', () => scheduleCoverSearch());
+      els.workCategory.addEventListener('change', () => {
+        updateCoverSourceTip();
+        scheduleCoverSearch(true);
+      });
+      els.coverSource.addEventListener('change', () => {
+        updateCoverSourceTip();
+        scheduleCoverSearch(true);
+      });
+      els.coverSearchBtn.addEventListener('click', () => searchCoverCandidates(true));
+      els.tmdbTokenBtn.addEventListener('click', setTmdbToken);
+      els.coverFile.addEventListener('change', handleCoverUpload);
+      els.coverUrl.addEventListener('input', () => {
+        els.coverData.value = '';
+        clearActiveCoverCandidate();
+        updateCoverPreview(els.coverUrl.value || PLACEHOLDER);
+      });
+      els.form.addEventListener('submit', handleSubmit);
+      els.modal.addEventListener('click', (event) => {
+        if (event.target === els.modal) closeEditor();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeEditor();
+      });
+      bindAutoHideTopbar();
+      bindBackToTop();
+    }
+
+    function bindBackToTop() {
+      const update = () => {
+        els.backToTopBtn.classList.toggle('show', window.scrollY > 360);
+      };
+      window.addEventListener('scroll', update, { passive: true });
+      els.backToTopBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      update();
+    }
+
+    function bindAutoHideTopbar() {
+      const topbar = document.querySelector('.topbar');
+      if (!topbar) return;
+      const mobileQuery = window.matchMedia('(max-width: 860px)');
+      const updateTopbar = () => {
+        if (!mobileQuery.matches) {
+          topbar.classList.remove('is-hidden');
+          return;
+        }
+        topbar.classList.toggle('is-hidden', window.scrollY > 96);
+      };
+      window.addEventListener('scroll', updateTopbar, { passive: true });
+      mobileQuery.addEventListener?.('change', updateTopbar);
+      updateTopbar();
+    }
+
+    function renderCategoryControls() {
+      const allCategories = ['全部', ...CATEGORIES];
+      const counts = countByCategory();
+
+      els.topNav.innerHTML = allCategories.map(cat => `
+        <button type="button" class="${selectedCategory === cat ? 'active' : ''}" data-category="${cat}">${cat}</button>
+      `).join('');
+      els.sideCategories.innerHTML = allCategories.map(cat => `
+        <button type="button" class="${selectedCategory === cat ? 'active' : ''}" data-category="${cat}">
+          <span>${cat}</span><span>${cat === '全部' ? items.length : (counts[cat] || 0)}</span>
+        </button>
+      `).join('');
+      els.categorySelect.innerHTML = allCategories.map(cat => `<option value="${cat}" ${selectedCategory === cat ? 'selected' : ''}>${cat}</option>`).join('');
+      els.workCategory.innerHTML = CATEGORIES.map(cat => `<option value="${cat}">${cat}</option>`).join('');
+
+      [...els.topNav.querySelectorAll('button'), ...els.sideCategories.querySelectorAll('button')].forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedCategory = btn.dataset.category;
+          renderCategoryControls();
+          render();
+        });
+      });
+    }
+
+    function render() {
+      const filtered = getFilteredItems();
+      updateStats();
+      els.pageTitle.textContent = selectedCategory === '全部' ? '全部作品排名' : `${selectedCategory}排名`;
+
+      els.browserItemList.innerHTML = filtered.map((item, index) => itemTemplate(item, index + 1)).join('');
+      els.emptyState.classList.toggle('show', filtered.length === 0);
+
+      els.browserItemList.querySelectorAll('[data-edit]').forEach(button => {
+        button.addEventListener('click', () => openEditor(button.dataset.edit));
+      });
+      els.browserItemList.querySelectorAll('[data-delete]').forEach(button => {
+        button.addEventListener('click', () => deleteItem(button.dataset.delete));
+      });
+      els.browserItemList.querySelectorAll('[data-move]').forEach(button => {
+        button.addEventListener('click', () => moveItem(button.dataset.move, Number(button.dataset.dir)));
+      });
+      els.browserItemList.querySelectorAll('[data-rank-jump]').forEach(button => {
+        button.addEventListener('click', () => promptRank(button.dataset.rankJump));
+      });
+    }
+
+    function getFilteredItems() {
+      const query = els.searchInput.value.trim().toLowerCase();
+      let result = items.filter(item => selectedCategory === '全部' || item.category === selectedCategory);
+      if (query) {
+        result = result.filter(item =>
+          item.name.toLowerCase().includes(query) ||
+          String(item.review || '').toLowerCase().includes(query)
+        );
+      }
+
+      const sortMode = els.sortSelect.value;
+      return [...result].sort((a, b) => {
+        if (sortMode === 'name') return a.name.localeCompare(b.name, 'zh-Hans-CN');
+        if (sortMode === 'updated') return (b.updatedAt || 0) - (a.updatedAt || 0);
+        if (sortMode === 'score') return Number(b.score) - Number(a.score) || getDisplayRankValue(a) - getDisplayRankValue(b);
+        return globalRankValue(a) - globalRankValue(b) || categorySortIndex(a.category) - categorySortIndex(b.category) || Number(b.score) - Number(a.score);
+      });
+    }
+
+    function itemTemplate(item, displayIndex) {
+      const cover = item.cover || PLACEHOLDER;
+      const categoryRank = getRankInCategory(item.id);
+      const globalRank = getRankInAll(item.id);
+      const visibleRank = selectedCategory === '全部' ? globalRank : categoryRank;
+      const rankText = selectedCategory === '全部' ? `全站 #${globalRank} · ${item.category} #${categoryRank}` : `#${categoryRank}`;
+      return `
+        <li class="item clearit" id="item_${item.id}">
+          <div class="cover-col">
+            <a class="subjectCover cover-wrap" href="#" aria-label="${escapeHtml(item.name)}">
+              <img src="${escapeAttr(cover)}" alt="${escapeAttr(item.name)} 封面" loading="lazy" onerror="this.src='${PLACEHOLDER}'" />
+            </a>
+            <span class="rank-no">RANK ${visibleRank}</span>
+          </div>
+          <div class="inner">
+            <h3><a class="l" href="#">${escapeHtml(item.name)}</a></h3>
+            <div class="meta-line">
+              <span class="pill rank-pill">${escapeHtml(rankText)}</span>
+              <span class="pill score">★ ${Number(item.score).toFixed(1)}</span>
+              <span class="pill">${escapeHtml(item.category)}</span>
+              <span class="pill">更新：${formatDate(item.updatedAt)}</span>
+            </div>
+            <span class="review-label">我的评价</span>
+            <p class="review">${escapeHtml(item.review || '还没有写评价。')}</p>
+          </div>
+          <div class="actions">
+            <div class="rank-tools" aria-label="排名调整">
+              <button class="btn small" type="button" data-move="${item.id}" data-dir="-1">↑</button>
+              <button class="btn small" type="button" data-move="${item.id}" data-dir="1">↓</button>
+              <button class="btn small" type="button" data-rank-jump="${item.id}">改名次</button>
+            </div>
+            <button class="btn small" type="button" data-edit="${item.id}">编辑</button>
+            <button class="btn small danger" type="button" data-delete="${item.id}">删除</button>
+          </div>
+        </li>
+      `;
+    }
+
+    function updateStats() {
+      const scores = items.map(item => Number(item.score)).filter(score => !Number.isNaN(score));
+      const avg = scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : 0;
+      const top = scores.length ? Math.max(...scores) : 0;
+      els.totalCount.textContent = String(items.length);
+      els.avgScore.textContent = avg.toFixed(1);
+      els.topScore.textContent = top.toFixed(1);
+      els.catCount.textContent = String(CATEGORIES.filter(cat => items.some(item => item.category === cat)).length);
+    }
+
+    function countByCategory() {
+      return items.reduce((acc, item) => {
+        acc[item.category] = (acc[item.category] || 0) + 1;
+        return acc;
+      }, {});
+    }
+
+    function openEditor(id = null) {
+      editingId = id;
+      const item = items.find(entry => entry.id === id);
+      const defaultCategory = selectedCategory !== '全部' ? selectedCategory : CATEGORIES[0];
+      els.modalTitle.textContent = item ? '修改作品' : '添加作品';
+      els.workId.value = item?.id || '';
+      els.workName.value = item?.name || '';
+      els.workCategory.value = item?.category || defaultCategory;
+      if (!CATEGORIES.includes(els.workCategory.value)) els.workCategory.value = CATEGORIES[0];
+      els.workScore.value = item?.score ?? '';
+      els.workRank.value = item ? getRankInAll(item.id) : '';
+      els.coverUrl.value = item?.cover?.startsWith('http') ? item.cover : '';
+      els.coverData.value = item?.cover && !item.cover.startsWith('http') ? item.cover : '';
+      els.coverFile.value = '';
+      els.workReview.value = item?.review || '';
+      updateCoverPreview(item?.cover || PLACEHOLDER);
+      updateCoverSourceTip();
+      resetCoverCandidates(item ? '可以点击“搜索封面”重新查找候选封面。' : '输入至少 2 个字后会自动查找候选封面。');
+      els.modal.classList.add('show');
+      setTimeout(() => els.workName.focus(), 40);
+    }
+
+    function closeEditor() {
+      els.modal.classList.remove('show');
+      if (coverSearchController) coverSearchController.abort();
+      clearTimeout(coverSearchTimer);
+      editingId = null;
+      els.form.reset();
+      els.coverData.value = '';
+      resetCoverCandidates('输入至少 2 个字后会自动查找候选封面。');
+      updateCoverPreview(PLACEHOLDER);
+    }
+
+    function scheduleCoverSearch(immediate = false) {
+      clearTimeout(coverSearchTimer);
+      if (!els.modal.classList.contains('show')) return;
+      coverSearchTimer = setTimeout(() => searchCoverCandidates(false), immediate ? 0 : 650);
+    }
+
+    async function searchCoverCandidates(manual = false) {
+      const keyword = els.workName.value.trim();
+      if (keyword.length < 2) {
+        resetCoverCandidates('输入至少 2 个字后会自动查找候选封面。');
+        return;
+      }
+
+      if (coverSearchController) coverSearchController.abort();
+      coverSearchController = new AbortController();
+      const sourcePlan = getCoverSourcePlan(els.workCategory.value, els.coverSource.value);
+      els.coverSearchStatus.textContent = `正在通过 ${sourcePlan.label} 搜索“${keyword}”的候选封面……`;
+      els.coverResults.innerHTML = '';
+
+      try {
+        const results = await Promise.allSettled(sourcePlan.sources.map(source => {
+          if (source === 'tmdb') return fetchTmdbCandidates(keyword, els.workCategory.value, coverSearchController.signal);
+          return fetchBangumiCandidates(keyword, els.workCategory.value, coverSearchController.signal);
+        }));
+
+        const candidates = dedupeCandidates(results.flatMap(result => result.status === 'fulfilled' ? result.value : []));
+        currentCoverCandidates = candidates;
+        renderCoverCandidates(candidates);
+
+        const rejected = results.filter(result => result.status === 'rejected');
+        if (candidates.length) {
+          els.coverSearchStatus.textContent = rejected.length
+            ? `找到 ${candidates.length} 个候选。部分来源搜索失败，但不影响选择。`
+            : `找到 ${candidates.length} 个候选。点击任意封面即可使用。`;
+        } else if (rejected.length) {
+          const firstError = rejected[0].reason?.message || '搜索失败';
+          els.coverSearchStatus.textContent = firstError.includes('TMDB_TOKEN_MISSING')
+            ? 'TMDB 搜索需要先点“TMDB 设置”，输入 Read Access Token。Bangumi 仍可直接使用。'
+            : `没有拿到候选封面：${firstError}。可以换关键词，或手动上传/粘贴封面链接。`;
+        } else {
+          els.coverSearchStatus.textContent = '没有找到合适候选。可以换个标题关键词，或继续手动上传封面。';
+        }
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        console.warn('自动封面搜索失败：', error);
+        currentCoverCandidates = [];
+        els.coverResults.innerHTML = '';
+        els.coverSearchStatus.textContent = manual
+          ? '搜索失败。可能是网络限制、接口暂时不可用，或 TMDB Token 未设置；仍可手动上传或粘贴封面链接。'
+          : '自动搜索暂时不可用；可以点击“搜索封面”重试，或手动上传封面。';
+      }
+    }
+
+    function getCoverSourcePlan(category, selectedSource) {
+      if (selectedSource === 'bangumi') return { sources: ['bangumi'], label: 'Bangumi' };
+      if (selectedSource === 'tmdb') return { sources: ['tmdb'], label: 'TMDB' };
+      if (selectedSource === 'all') return { sources: ['bangumi', 'tmdb'], label: 'Bangumi + TMDB' };
+      if (category === '电影' || category === '电视剧') return { sources: ['tmdb'], label: 'TMDB' };
+      return { sources: ['bangumi'], label: 'Bangumi' };
+    }
+
+    function updateCoverSourceTip() {
+      const plan = getCoverSourcePlan(els.workCategory.value, els.coverSource.value);
+      const hasToken = Boolean(localStorage.getItem(TMDB_TOKEN_KEY));
+      const tokenText = hasToken ? '已保存 TMDB Token。' : '还没有保存 TMDB Token。';
+      els.coverSourceTip.textContent = `当前将使用：${plan.label}。动画/漫画/小说/游戏推荐 Bangumi，电影/电视剧推荐 TMDB。${tokenText}`;
+    }
+
+    function setTmdbToken() {
+      const current = localStorage.getItem(TMDB_TOKEN_KEY) || '';
+      const next = prompt('请输入 TMDB API Read Access Token。\n只会保存在当前浏览器 localStorage，不会上传到别处。\n留空并确认可清除已保存的 token。', current);
+      if (next === null) return;
+      const value = next.trim();
+      if (value) {
+        localStorage.setItem(TMDB_TOKEN_KEY, value);
+        alert('TMDB Token 已保存在当前浏览器。');
+      } else {
+        localStorage.removeItem(TMDB_TOKEN_KEY);
+        alert('已清除 TMDB Token。');
+      }
+      updateCoverSourceTip();
+      scheduleCoverSearch(true);
+    }
+
+    async function fetchBangumiCandidates(keyword, category, signal) {
+      const types = BANGUMI_TYPE_MAP[category] || [1, 2, 4, 6];
+      const response = await fetch(BANGUMI_API_ENDPOINT, {
+        method: 'POST',
+        signal,
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          keyword,
+          filter: { type: types }
+        })
+      });
+
+      if (!response.ok) throw new Error(`Bangumi API ${response.status}`);
+      const payload = await response.json();
+      const rawList = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.list) ? payload.list : [];
+      return rawList
+        .map(normalizeBangumiSubject)
+        .filter(item => item.cover)
+        .slice(0, 10);
+    }
+
+    async function fetchTmdbCandidates(keyword, category, signal) {
+      const token = localStorage.getItem(TMDB_TOKEN_KEY);
+      if (!token) throw new Error('TMDB_TOKEN_MISSING');
+
+      const endpoint = category === '电视剧' ? 'tv' : category === '电影' ? 'movie' : 'multi';
+      const zh = await fetchTmdbSearch(endpoint, keyword, 'zh-CN', token, signal);
+      let en = [];
+      if (zh.length < 4) en = await fetchTmdbSearch(endpoint, keyword, 'en-US', token, signal);
+
+      return [...zh, ...en]
+        .map(result => normalizeTmdbSubject(result, endpoint))
+        .filter(item => item.cover)
+        .slice(0, 10);
+    }
+
+    async function fetchTmdbSearch(endpoint, keyword, language, token, signal) {
+      const url = new URL(`${TMDB_API_BASE}/search/${endpoint}`);
+      url.searchParams.set('query', keyword);
+      url.searchParams.set('include_adult', 'false');
+      url.searchParams.set('language', language);
+      url.searchParams.set('page', '1');
+      const response = await fetch(url.toString(), {
+        method: 'GET',
+        signal,
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      if (!response.ok) throw new Error(`TMDB API ${response.status}`);
+      const payload = await response.json();
+      return Array.isArray(payload?.results) ? payload.results : [];
+    }
+
+    function normalizeBangumiSubject(subject) {
+      const images = subject.images || {};
+      const cover = images.large || images.common || images.medium || images.grid || images.small || '';
+      const title = subject.name_cn || subject.name || '未命名作品';
+      const originalTitle = subject.name_cn && subject.name && subject.name_cn !== subject.name ? subject.name : '';
+      const meta = [bangumiTypeLabel(subject.type), subject.date || subject.air_date || '', 'Bangumi'].filter(Boolean).join(' · ');
+      return {
+        id: `bangumi-${subject.id}`,
+        title,
+        originalTitle,
+        meta,
+        cover,
+        source: 'Bangumi',
+        summary: ''
+      };
+    }
+
+    function normalizeTmdbSubject(subject, endpoint) {
+      const mediaType = subject.media_type || endpoint;
+      if (mediaType === 'person') return { cover: '' };
+      const isTv = mediaType === 'tv';
+      const title = isTv ? (subject.name || subject.original_name || '未命名剧集') : (subject.title || subject.original_title || '未命名电影');
+      const originalTitle = isTv ? subject.original_name : subject.original_title;
+      const date = isTv ? subject.first_air_date : subject.release_date;
+      const year = date ? String(date).slice(0, 4) : '';
+      const typeLabel = isTv ? '电视剧' : '电影';
+      return {
+        id: `tmdb-${mediaType}-${subject.id}`,
+        title,
+        originalTitle: originalTitle && originalTitle !== title ? originalTitle : '',
+        meta: [typeLabel, year, 'TMDB'].filter(Boolean).join(' · '),
+        cover: subject.poster_path ? `${TMDB_IMAGE_BASE}${subject.poster_path}` : '',
+        source: 'TMDB',
+        summary: ''
+      };
+    }
+
+    function dedupeCandidates(candidates) {
+      const seen = new Set();
+      return candidates
+        .filter(item => item.cover)
+        .filter(item => {
+          const key = `${item.source || ''}-${item.id || item.cover}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+        .slice(0, 12);
+    }
+
+    function renderCoverCandidates(candidates) {
+      if (!candidates.length) {
+        els.coverResults.innerHTML = '';
+        return;
+      }
+      els.coverResults.innerHTML = candidates.map((candidate, index) => `
+        <button class="cover-card" type="button" data-cover-index="${index}" title="使用《${escapeAttr(candidate.title)}》的封面">
+          <img src="${escapeAttr(candidate.cover)}" alt="${escapeAttr(candidate.title)} 封面" loading="lazy" onerror="this.src='${PLACEHOLDER}'" />
+          <span class="cover-card-title">${escapeHtml(candidate.title)}</span>
+          <span class="cover-card-meta">${escapeHtml(candidate.originalTitle || candidate.meta || candidate.source || '候选封面')}</span>
+        </button>
+      `).join('');
+
+      els.coverResults.querySelectorAll('[data-cover-index]').forEach(button => {
+        button.addEventListener('click', () => selectCoverCandidate(Number(button.dataset.coverIndex)));
+      });
+    }
+
+    function selectCoverCandidate(index) {
+      const candidate = currentCoverCandidates[index];
+      if (!candidate) return;
+      els.coverData.value = '';
+      els.coverUrl.value = candidate.cover;
+      updateCoverPreview(candidate.cover);
+      clearActiveCoverCandidate();
+      const selectedButton = els.coverResults.querySelector(`[data-cover-index="${index}"]`);
+      selectedButton?.classList.add('active');
+      els.coverSearchStatus.textContent = `已选择《${candidate.title}》的封面。名称、评分和评价不会被自动覆盖。`;
+    }
+
+    function clearActiveCoverCandidate() {
+      els.coverResults?.querySelectorAll('.cover-card.active').forEach(button => button.classList.remove('active'));
+    }
+
+    function resetCoverCandidates(message) {
+      currentCoverCandidates = [];
+      els.coverResults.innerHTML = '';
+      els.coverSearchStatus.textContent = message;
+    }
+
+    function bangumiTypeLabel(type) {
+      return ({ 1: '书籍/漫画', 2: '动画', 3: '音乐', 4: '游戏', 6: '影视/三次元' })[type] || 'Bangumi';
+    }
+
+    function handleCoverUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        alert('请选择图片文件。');
+        event.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        els.coverUrl.value = '';
+        els.coverData.value = reader.result;
+        clearActiveCoverCandidate();
+        updateCoverPreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateCoverPreview(src) {
+      els.coverPreview.src = src || PLACEHOLDER;
+      els.coverPreview.onerror = () => { els.coverPreview.src = PLACEHOLDER; };
+    }
+
+    function handleSubmit(event) {
+      event.preventDefault();
+      const name = els.workName.value.trim();
+      const category = els.workCategory.value;
+      const score = clamp(Number(els.workScore.value), 0, 10);
+      const review = els.workReview.value.trim();
+      const cover = els.coverData.value || els.coverUrl.value.trim() || PLACEHOLDER;
+      const rankInput = els.workRank.value.trim();
+      const hasRequestedRank = rankInput !== '';
+      const requestedRank = hasRequestedRank ? Math.max(1, Math.floor(Number(rankInput))) : null;
+      if (!name || !category || Number.isNaN(score) || !review) {
+        alert('请填写名称、分类、评分和评价。');
+        return;
+      }
+      if (hasRequestedRank && !Number.isFinite(requestedRank)) {
+        alert('请输入有效名次，或留空让网站按评分自动插入。');
+        return;
+      }
+
+      const now = Date.now();
+      const original = editingId ? items.find(item => item.id === editingId) : null;
+      const originalRank = original ? getRankInAll(original.id) : null;
+      const itemData = {
+        id: editingId || crypto.randomUUID(),
+        name,
+        category,
+        score,
+        cover,
+        review,
+        globalOrder: original?.globalOrder || getNextGlobalRank(),
+        createdAt: original?.createdAt || now,
+        updatedAt: now
+      };
+
+      items = items.filter(item => item.id !== itemData.id);
+      if (hasRequestedRank) {
+        insertItemAtRank(itemData, requestedRank);
+      } else if (originalRank) {
+        insertItemAtRank(itemData, originalRank);
+      } else {
+        insertItemByScore(itemData);
+      }
+      normalizeOrders();
+      saveItems();
+      closeEditor();
+      renderCategoryControls();
+      els.sortSelect.value = 'rank';
+      render();
+    }
+
+    function deleteItem(id) {
+      const item = items.find(entry => entry.id === id);
+      if (!item) return;
+      if (!confirm(`确定删除《${item.name}》吗？`)) return;
+      items = items.filter(entry => entry.id !== id);
+      normalizeOrders();
+      saveItems();
+      renderCategoryControls();
+      render();
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `personal-rank-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!Array.isArray(imported)) throw new Error('JSON 顶层必须是数组。');
+          items = imported.map(item => ({
+            id: item.id || crypto.randomUUID(),
+            category: CATEGORIES.includes(item.category) ? item.category : CATEGORIES[0],
+            name: String(item.name || '').trim() || '未命名作品',
+            score: clamp(Number(item.score || 0), 0, 10),
+            order: Number(item.order || 0),
+            globalOrder: Number(item.globalOrder || 0),
+            cover: item.cover || PLACEHOLDER,
+            review: String(item.review || '还没有写评价。'),
+            createdAt: item.createdAt || Date.now(),
+            updatedAt: item.updatedAt || Date.now()
+          }));
+          items = normalizeItems(items);
+          saveItems();
+          selectedCategory = '全部';
+          renderCategoryControls();
+          render();
+          alert('导入完成。');
+        } catch (error) {
+          alert('导入失败：' + error.message);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function resetDemo() {
+      if (!confirm('这会覆盖当前本地数据，确定恢复示例数据吗？')) return;
+      items = normalizeItems(demoItems.map(item => ({ ...item, id: crypto.randomUUID(), createdAt: Date.now(), updatedAt: Date.now() })));
+      saveItems();
+      selectedCategory = '全部';
+      renderCategoryControls();
+      render();
+    }
+
+    function normalizeItems(sourceItems) {
+      const prepared = sourceItems.map((item, index) => ({
+        id: item.id || crypto.randomUUID(),
+        category: CATEGORIES.includes(item.category) ? item.category : CATEGORIES[0],
+        name: String(item.name || '').trim() || '未命名作品',
+        score: clamp(Number(item.score || 0), 0, 10),
+        order: Number.isFinite(Number(item.order)) && Number(item.order) > 0 ? Number(item.order) : null,
+        globalOrder: Number.isFinite(Number(item.globalOrder)) && Number(item.globalOrder) > 0 ? Number(item.globalOrder) : null,
+        cover: item.cover || PLACEHOLDER,
+        review: String(item.review || '还没有写评价。'),
+        createdAt: item.createdAt || Date.now(),
+        updatedAt: item.updatedAt || Date.now(),
+        _index: index
+      }));
+
+      const allMissingGlobalOrder = prepared.every(item => item.globalOrder == null);
+      const globalSorted = [...prepared].sort((a, b) => {
+        const ag = a.globalOrder ?? Number.POSITIVE_INFINITY;
+        const bg = b.globalOrder ?? Number.POSITIVE_INFINITY;
+        if (ag !== bg) return ag - bg;
+
+        // 兼容旧数据：如果完全没有全站顺序，就用旧的分类顺序生成一条初始全站榜。
+        if (allMissingGlobalOrder) {
+          const categoryDiff = categorySortIndex(a.category) - categorySortIndex(b.category);
+          if (categoryDiff !== 0) return categoryDiff;
+          const ao = a.order ?? Number.POSITIVE_INFINITY;
+          const bo = b.order ?? Number.POSITIVE_INFINITY;
+          if (ao !== bo) return ao - bo;
+          return Number(b.score) - Number(a.score) || a._index - b._index;
+        }
+
+        return a._index - b._index;
+      });
+
+      const categoryCounters = {};
+      globalSorted.forEach((item, index) => {
+        item.globalOrder = index + 1;
+        categoryCounters[item.category] = (categoryCounters[item.category] || 0) + 1;
+        item.order = categoryCounters[item.category];
+      });
+
+      return globalSorted.map(({ _index, ...clean }) => clean);
+    }
+
+    function normalizeOrders() {
+      items = normalizeItems(items);
+    }
+
+    function categorySortIndex(category) {
+      const index = CATEGORIES.indexOf(category);
+      return index === -1 ? 999 : index;
+    }
+
+    function rankValue(item) {
+      return Number.isFinite(Number(item.order)) && Number(item.order) > 0 ? Number(item.order) : 9999;
+    }
+
+    function globalRankValue(item) {
+      return Number.isFinite(Number(item.globalOrder)) && Number(item.globalOrder) > 0 ? Number(item.globalOrder) : 9999;
+    }
+
+    function getDisplayRankValue(item) {
+      return globalRankValue(item);
+    }
+
+    function getItemsInAll() {
+      return [...items].sort((a, b) => globalRankValue(a) - globalRankValue(b) || categorySortIndex(a.category) - categorySortIndex(b.category));
+    }
+
+    function getItemsByCategory(category) {
+      return getItemsInAll().filter(item => item.category === category);
+    }
+
+    function getRankInCategory(id) {
+      const item = items.find(entry => entry.id === id);
+      if (!item) return 1;
+      const group = getItemsByCategory(item.category);
+      const index = group.findIndex(entry => entry.id === id);
+      return index >= 0 ? index + 1 : rankValue(item);
+    }
+
+    function getRankInAll(id) {
+      const group = getItemsInAll();
+      const index = group.findIndex(entry => entry.id === id);
+      return index >= 0 ? index + 1 : globalRankValue(items.find(entry => entry.id === id) || {});
+    }
+
+    function getNextGlobalRank() {
+      return getItemsInAll().length + 1;
+    }
+
+    function getNextRankForCategory(category) {
+      return getNextGlobalRank();
+    }
+
+    function insertItemAtRank(itemData, requestedRank) {
+      const group = getItemsInAll().filter(item => item.id !== itemData.id);
+      const index = Math.max(0, Math.min(requestedRank - 1, group.length));
+      group.splice(index, 0, { ...itemData });
+      group.forEach((item, orderIndex) => { item.globalOrder = orderIndex + 1; });
+      items = group;
+      normalizeOrders();
+    }
+
+    function insertItemByScore(itemData) {
+      const group = getItemsInAll().filter(item => item.id !== itemData.id);
+      const insertIndex = group.findIndex(item => Number(item.score) < Number(itemData.score));
+      const index = insertIndex === -1 ? group.length : insertIndex;
+      group.splice(index, 0, { ...itemData });
+      group.forEach((item, orderIndex) => { item.globalOrder = orderIndex + 1; });
+      items = group;
+      normalizeOrders();
+    }
+
+    function moveItem(id, direction) {
+      normalizeOrders();
+      const item = items.find(entry => entry.id === id);
+      if (!item) return;
+
+      const group = getItemsInAll();
+      const index = group.findIndex(entry => entry.id === id);
+      const targetIndex = index + direction;
+      if (index < 0 || targetIndex < 0 || targetIndex >= group.length) return;
+      [group[index], group[targetIndex]] = [group[targetIndex], group[index]];
+      group.forEach((entry, orderIndex) => {
+        entry.globalOrder = orderIndex + 1;
+        entry.updatedAt = entry.id === id ? Date.now() : entry.updatedAt;
+      });
+      items = group;
+      normalizeOrders();
+      saveItems();
+      els.sortSelect.value = 'rank';
+      renderCategoryControls();
+      render();
+    }
+
+    function promptRank(id) {
+      normalizeOrders();
+      const item = items.find(entry => entry.id === id);
+      if (!item) return;
+
+      const currentRank = getRankInAll(id);
+      const maxRank = getItemsInAll().length;
+      const answer = prompt(`把《${item.name}》移动到全站第几名？
+可输入 1 到 ${maxRank}
+各分类名次会根据全站顺序自动重算。`, String(currentRank));
+      if (answer === null) return;
+      const targetRank = Math.max(1, Math.min(maxRank, Math.floor(Number(answer))));
+      if (!Number.isFinite(targetRank)) {
+        alert('请输入有效名次。');
+        return;
+      }
+
+      const group = getItemsInAll().filter(entry => entry.id !== id);
+      group.splice(targetRank - 1, 0, { ...item, updatedAt: Date.now() });
+      group.forEach((entry, orderIndex) => { entry.globalOrder = orderIndex + 1; });
+      items = group;
+      normalizeOrders();
+      saveItems();
+      els.sortSelect.value = 'rank';
+      renderCategoryControls();
+      render();
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function formatDate(timestamp) {
+      if (!timestamp) return '未知';
+      return new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(timestamp));
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value).replaceAll('`', '&#096;');
+    }
+
+    init();
+  </script>
+</body>
+</html>
