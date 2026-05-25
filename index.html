@@ -565,6 +565,32 @@
       transform: translateY(-1px) scale(1.02);
     }
 
+
+    .auth-status {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.08);
+      color: var(--muted);
+      background: rgba(255,255,255,.035);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    body.is-admin .auth-status {
+      color: #101318;
+      border-color: transparent;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    [data-admin-only][hidden], #logoutBtn[hidden], #loginBtn[hidden] { display: none !important; }
+    .sync-status {
+      margin: 10px 0 0;
+      color: var(--muted-2);
+      font-size: 12px;
+    }
+
     @media (max-width: 860px) {
       .page { grid-template-columns: 1fr; }
       .sidebar { position: static; }
@@ -593,8 +619,11 @@
       </a>
       <nav class="nav" id="topNav" aria-label="分类导航"></nav>
       <div class="header-actions">
+        <span class="auth-status" id="authStatus">访客模式</span>
+        <button class="btn ghost" id="loginBtn" type="button">管理员登录</button>
+        <button class="btn ghost" id="logoutBtn" type="button" hidden>退出登录</button>
         <button class="btn ghost" id="exportBtn" type="button">导出备份</button>
-        <button class="btn primary" id="addBtn" type="button">+ 添加作品</button>
+        <button class="btn primary" id="addBtn" type="button" data-admin-only>+ 添加作品</button>
       </div>
     </div>
   </header>
@@ -611,8 +640,8 @@
       <div class="side-title">Categories</div>
       <div class="category-list" id="sideCategories"></div>
       <div class="backup">
-        <button class="btn small" id="importBtn" type="button">导入 JSON</button>
-        <button class="btn small danger" id="resetBtn" type="button">恢复示例</button>
+        <button class="btn small" id="importBtn" type="button" data-admin-only>导入 JSON</button>
+        <button class="btn small danger" id="resetBtn" type="button" data-admin-only>恢复示例</button>
         <input id="importFile" type="file" accept="application/json,.json" />
       </div>
     </aside>
@@ -621,9 +650,9 @@
       <div class="title-row">
         <div>
           <h1 id="pageTitle">全部作品排名</h1>
-          <div class="subtitle">参考 Bangumi 的列表结构：现在以手动排名为主，评分只作为参考；标题下方展示基础信息和“我的评价”。</div>
+          <div class="subtitle">公开展示版：访客可以查看你的完整榜单；管理员登录后才能添加、编辑、删除和调整排名。</div>
         </div>
-        <button class="btn primary" id="addBtn2" type="button">添加新条目</button>
+        <button class="btn primary" id="addBtn2" type="button" data-admin-only>添加新条目</button>
       </div>
 
       <div class="toolbar">
@@ -678,7 +707,7 @@
           <div class="form-row">
             <label for="coverFile">上传封面（优先使用本地上传）</label>
             <input class="field" id="coverFile" type="file" accept="image/*" />
-            <div class="file-note">上传后的封面会以 Base64 形式保存在浏览器本地 localStorage 中。</div>
+            <div class="file-note">上传后的封面会以 Base64 形式保存到 Supabase 数据库中，个人少量使用没问题。</div>
           </div>
           <div class="cover-search-panel">
             <div class="cover-search-head">
@@ -720,8 +749,35 @@
 
   <button class="back-to-top" id="backToTopBtn" type="button" aria-label="返回顶部" title="返回顶部">↑</button>
 
+  <div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <form class="modal-card" id="authForm">
+      <div class="modal-head">
+        <h2 id="authModalTitle">管理员登录</h2>
+        <button class="btn ghost" id="closeAuthBtn" type="button">关闭</button>
+      </div>
+      <div class="form-row">
+        <label for="adminEmail">邮箱</label>
+        <input class="field" id="adminEmail" type="email" autocomplete="email" required placeholder="你的 Supabase 管理员邮箱" />
+      </div>
+      <div class="form-row">
+        <label for="adminPassword">密码</label>
+        <input class="field" id="adminPassword" type="password" autocomplete="current-password" required placeholder="你的管理员密码" />
+      </div>
+      <div class="file-note">访客只能查看榜单；登录管理员账号后才会显示添加、编辑、删除和改名次按钮。</div>
+      <div class="modal-actions">
+        <button class="btn ghost" type="button" id="cancelAuthBtn">取消</button>
+        <button class="btn primary" type="submit">登录</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <script>
-    const STORAGE_KEY = 'personal-bangumi-rank-v1';
+
+    const SUPABASE_URL = 'https://pdungtmajlmnyognwgct.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Z3t8BW4ICdDsqMYxuhDyKQ_mxIN4nMt';
+    const ADMIN_UID = 'eeb473eb-8df3-4691-96ce-3f4bfff4319f';
     const TMDB_TOKEN_KEY = 'personal-bangumi-rank-tmdb-token';
     const CATEGORIES = ['动画', '漫画', '游戏', '电影', '电视剧', '小说'];
     const BANGUMI_API_ENDPOINT = 'https://api.bgm.tv/v0/search/subjects';
@@ -737,13 +793,15 @@
         <text x="150" y="240" text-anchor="middle" fill="#a7afbd" font-family="Arial" font-size="15">Enis1ty Rank</text>
       </svg>`);
 
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
     const demoItems = [
       {
         id: crypto.randomUUID(),
         category: '动画',
         name: '攻壳机动队 S.A.C. 2nd GIG',
         score: 9.8,
-        order: 1,
+        globalOrder: 1,
         cover: 'https://lain.bgm.tv/r/400/pic/cover/l/a6/66/326_D8wjw.jpg',
         review: '政治、技术与个体意识的讨论非常成熟。不是单纯靠设定取胜，而是把社会系统里的灰色地带讲得很有重量。',
         createdAt: Date.now() - 600000,
@@ -754,7 +812,7 @@
         category: '动画',
         name: '星际牛仔',
         score: 9.6,
-        order: 2,
+        globalOrder: 2,
         cover: 'https://lain.bgm.tv/r/400/pic/cover/l/c2/4c/253_jJJj9.jpg',
         review: '氛围、音乐和单元剧节奏都很稳。结尾的余味很长，适合放在动画榜单的前排。',
         createdAt: Date.now() - 500000,
@@ -765,7 +823,7 @@
         category: '游戏',
         name: '艾尔登法环',
         score: 9.5,
-        order: 1,
+        globalOrder: 3,
         cover: '',
         review: '探索欲被地图结构持续调动，开放世界与魂系战斗结合得足够自然。部分重复内容可以接受。',
         createdAt: Date.now() - 400000,
@@ -773,34 +831,36 @@
       },
       {
         id: crypto.randomUUID(),
-        category: '电影',
-        name: '盗梦空间',
-        score: 9.2,
-        order: 1,
+        category: '漫画',
+        name: '三月的狮子',
+        score: 9.4,
+        globalOrder: 4,
         cover: '',
-        review: '概念足够清楚，商业片节奏漂亮。重看时会更关注剪辑和配乐如何支撑层级结构。',
+        review: '人物情绪写得细，温柔但不软弱。适合做“私人榜单”里带有长期陪伴感的一类作品。',
         createdAt: Date.now() - 300000,
         updatedAt: Date.now() - 300000
       },
       {
         id: crypto.randomUUID(),
-        category: '漫画',
-        name: '三月的狮子',
-        score: 9.4,
-        order: 1,
+        category: '电影',
+        name: '盗梦空间',
+        score: 9.2,
+        globalOrder: 5,
         cover: '',
-        review: '人物情绪写得细，温柔但不软弱。适合做“私人榜单”里带有长期陪伴感的一类作品。',
+        review: '概念足够清楚，商业片节奏漂亮。重看时会更关注剪辑和配乐如何支撑层级结构。',
         createdAt: Date.now() - 200000,
         updatedAt: Date.now() - 200000
       }
     ];
 
-    let items = loadItems();
+    let items = [];
     let selectedCategory = '全部';
     let editingId = null;
     let coverSearchTimer = null;
     let coverSearchController = null;
     let currentCoverCandidates = [];
+    let session = null;
+    let isAdmin = false;
 
     const els = {
       topNav: document.getElementById('topNav'),
@@ -815,6 +875,15 @@
       avgScore: document.getElementById('avgScore'),
       topScore: document.getElementById('topScore'),
       catCount: document.getElementById('catCount'),
+      loginBtn: document.getElementById('loginBtn'),
+      logoutBtn: document.getElementById('logoutBtn'),
+      authStatus: document.getElementById('authStatus'),
+      authModal: document.getElementById('authModal'),
+      authForm: document.getElementById('authForm'),
+      adminEmail: document.getElementById('adminEmail'),
+      adminPassword: document.getElementById('adminPassword'),
+      closeAuthBtn: document.getElementById('closeAuthBtn'),
+      cancelAuthBtn: document.getElementById('cancelAuthBtn'),
       modal: document.getElementById('editorModal'),
       modalTitle: document.getElementById('modalTitle'),
       form: document.getElementById('workForm'),
@@ -838,26 +907,11 @@
       backToTopBtn: document.getElementById('backToTopBtn')
     };
 
-    function loadItems() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        const parsed = saved ? JSON.parse(saved) : demoItems;
-        return normalizeItems(Array.isArray(parsed) ? parsed : demoItems);
-      } catch (error) {
-        console.warn('读取本地数据失败，已加载示例数据。', error);
-        return normalizeItems(demoItems);
-      }
-    }
-
-    function saveItems() {
-      normalizeOrders();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    }
-
-    function init() {
+    async function init() {
       renderCategoryControls();
       bindEvents();
-      render();
+      await refreshSession();
+      await loadItemsFromSupabase();
     }
 
     function bindEvents() {
@@ -866,7 +920,7 @@
       document.getElementById('closeModalBtn').addEventListener('click', closeEditor);
       document.getElementById('cancelBtn').addEventListener('click', closeEditor);
       document.getElementById('exportBtn').addEventListener('click', exportJson);
-      document.getElementById('importBtn').addEventListener('click', () => els.importFile.click());
+      document.getElementById('importBtn').addEventListener('click', () => { if (requireAdmin()) els.importFile.click(); });
       document.getElementById('resetBtn').addEventListener('click', resetDemo);
       els.importFile.addEventListener('change', importJson);
       els.searchInput.addEventListener('input', render);
@@ -875,6 +929,14 @@
         selectedCategory = event.target.value;
         renderCategoryControls();
         render();
+      });
+      els.loginBtn.addEventListener('click', openAuthModal);
+      els.logoutBtn.addEventListener('click', logoutAdmin);
+      els.closeAuthBtn.addEventListener('click', closeAuthModal);
+      els.cancelAuthBtn.addEventListener('click', closeAuthModal);
+      els.authForm.addEventListener('submit', loginAdmin);
+      els.authModal.addEventListener('click', (event) => {
+        if (event.target === els.authModal) closeAuthModal();
       });
       els.workName.addEventListener('input', () => scheduleCoverSearch());
       els.workCategory.addEventListener('change', () => {
@@ -898,10 +960,162 @@
         if (event.target === els.modal) closeEditor();
       });
       document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') closeEditor();
+        if (event.key === 'Escape') {
+          closeEditor();
+          closeAuthModal();
+        }
+      });
+      supabaseClient.auth.onAuthStateChange(async (_event, newSession) => {
+        session = newSession;
+        isAdmin = Boolean(session?.user?.id === ADMIN_UID);
+        updateAdminUI();
+        render();
       });
       bindAutoHideTopbar();
       bindBackToTop();
+    }
+
+    async function refreshSession() {
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) console.warn('读取登录状态失败：', error);
+      session = data?.session || null;
+      isAdmin = Boolean(session?.user?.id === ADMIN_UID);
+      updateAdminUI();
+    }
+
+    function updateAdminUI() {
+      document.body.classList.toggle('is-admin', isAdmin);
+      els.authStatus.textContent = isAdmin ? '管理员模式' : '访客模式';
+      els.loginBtn.hidden = isAdmin;
+      els.logoutBtn.hidden = !isAdmin;
+      document.querySelectorAll('[data-admin-only]').forEach(el => {
+        el.hidden = !isAdmin;
+      });
+    }
+
+    function requireAdmin() {
+      if (isAdmin) return true;
+      alert('请先登录管理员账号。访客只能查看榜单。');
+      openAuthModal();
+      return false;
+    }
+
+    function openAuthModal() {
+      els.authModal.classList.add('show');
+      setTimeout(() => els.adminEmail.focus(), 40);
+    }
+
+    function closeAuthModal() {
+      els.authModal.classList.remove('show');
+      els.authForm.reset();
+    }
+
+    async function loginAdmin(event) {
+      event.preventDefault();
+      const email = els.adminEmail.value.trim();
+      const password = els.adminPassword.value;
+      const submit = els.authForm.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      submit.textContent = '登录中…';
+      try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        session = data.session;
+        isAdmin = Boolean(session?.user?.id === ADMIN_UID);
+        updateAdminUI();
+        if (!isAdmin) {
+          await supabaseClient.auth.signOut();
+          alert('这个账号不是本站管理员。');
+          return;
+        }
+        closeAuthModal();
+        alert('已进入管理员模式。');
+      } catch (error) {
+        alert('登录失败：' + error.message);
+      } finally {
+        submit.disabled = false;
+        submit.textContent = '登录';
+      }
+    }
+
+    async function logoutAdmin() {
+      await supabaseClient.auth.signOut();
+      session = null;
+      isAdmin = false;
+      updateAdminUI();
+      render();
+    }
+
+    async function loadItemsFromSupabase() {
+      setEmptyMessage('正在从 Supabase 读取榜单……');
+      const { data, error } = await supabaseClient
+        .from('works')
+        .select('*')
+        .order('rank_order', { ascending: true })
+        .order('created_at', { ascending: true });
+      if (error) {
+        console.error(error);
+        items = [];
+        renderCategoryControls();
+        render();
+        setEmptyMessage('读取 Supabase 失败，请检查 works 表和 RLS 权限。');
+        alert('读取 Supabase 失败：' + error.message);
+        return;
+      }
+      items = normalizeItems((data || []).map(fromDbRow));
+      renderCategoryControls();
+      render();
+    }
+
+    function fromDbRow(row) {
+      return {
+        id: row.id,
+        name: row.name || '未命名作品',
+        category: row.category || CATEGORIES[0],
+        score: Number(row.score || 0),
+        cover: row.cover || PLACEHOLDER,
+        review: row.review || '',
+        globalOrder: Number(row.rank_order || 0),
+        source: row.source || '',
+        externalId: row.external_id || '',
+        createdAt: row.created_at ? Date.parse(row.created_at) : Date.now(),
+        updatedAt: row.updated_at ? Date.parse(row.updated_at) : Date.now()
+      };
+    }
+
+    function toDbRow(item) {
+      return {
+        id: item.id,
+        name: item.name,
+        category: item.category,
+        score: Number(item.score || 0),
+        cover: item.cover || PLACEHOLDER,
+        review: item.review || '',
+        rank_order: Number(item.globalOrder || 999999),
+        source: item.source || null,
+        external_id: item.externalId || null,
+        created_at: new Date(item.createdAt || Date.now()).toISOString(),
+        updated_at: new Date(item.updatedAt || Date.now()).toISOString()
+      };
+    }
+
+    async function persistAllItems() {
+      if (!requireAdmin()) throw new Error('NOT_ADMIN');
+      normalizeOrders();
+      const rows = items.map(toDbRow);
+      if (!rows.length) return;
+      const { error } = await supabaseClient.from('works').upsert(rows, { onConflict: 'id' });
+      if (error) throw error;
+    }
+
+    async function deleteRowsByIds(ids) {
+      if (!ids.length) return;
+      const { error } = await supabaseClient.from('works').delete().in('id', ids);
+      if (error) throw error;
+    }
+
+    function setEmptyMessage(message) {
+      els.emptyState.textContent = message;
     }
 
     function bindBackToTop() {
@@ -958,11 +1172,14 @@
     function render() {
       const filtered = getFilteredItems();
       updateStats();
+      updateAdminUI();
       els.pageTitle.textContent = selectedCategory === '全部' ? '全部作品排名' : `${selectedCategory}排名`;
 
       els.browserItemList.innerHTML = filtered.map((item, index) => itemTemplate(item, index + 1)).join('');
       els.emptyState.classList.toggle('show', filtered.length === 0);
+      if (!filtered.length && !els.emptyState.textContent.trim()) setEmptyMessage('暂时没有匹配的作品。可以换个关键词。');
 
+      if (!isAdmin) return;
       els.browserItemList.querySelectorAll('[data-edit]').forEach(button => {
         button.addEventListener('click', () => openEditor(button.dataset.edit));
       });
@@ -990,18 +1207,28 @@
       const sortMode = els.sortSelect.value;
       return [...result].sort((a, b) => {
         if (sortMode === 'name') return a.name.localeCompare(b.name, 'zh-Hans-CN');
-        if (sortMode === 'updated') return (b.updatedAt || 0) - (a.updatedAt || 0);
+        if (sortMode === 'updated') return timeValue(b.updatedAt) - timeValue(a.updatedAt);
         if (sortMode === 'score') return Number(b.score) - Number(a.score) || getDisplayRankValue(a) - getDisplayRankValue(b);
         return globalRankValue(a) - globalRankValue(b) || categorySortIndex(a.category) - categorySortIndex(b.category) || Number(b.score) - Number(a.score);
       });
     }
 
-    function itemTemplate(item, displayIndex) {
+    function itemTemplate(item) {
       const cover = item.cover || PLACEHOLDER;
       const categoryRank = getRankInCategory(item.id);
       const globalRank = getRankInAll(item.id);
       const visibleRank = selectedCategory === '全部' ? globalRank : categoryRank;
       const rankText = selectedCategory === '全部' ? `全站 #${globalRank} · ${item.category} #${categoryRank}` : `#${categoryRank}`;
+      const actions = isAdmin ? `
+          <div class="actions">
+            <div class="rank-tools" aria-label="排名调整">
+              <button class="btn small" type="button" data-move="${item.id}" data-dir="-1">↑</button>
+              <button class="btn small" type="button" data-move="${item.id}" data-dir="1">↓</button>
+              <button class="btn small" type="button" data-rank-jump="${item.id}">改名次</button>
+            </div>
+            <button class="btn small" type="button" data-edit="${item.id}">编辑</button>
+            <button class="btn small danger" type="button" data-delete="${item.id}">删除</button>
+          </div>` : '';
       return `
         <li class="item clearit" id="item_${item.id}">
           <div class="cover-col">
@@ -1021,15 +1248,7 @@
             <span class="review-label">我的评价</span>
             <p class="review">${escapeHtml(item.review || '还没有写评价。')}</p>
           </div>
-          <div class="actions">
-            <div class="rank-tools" aria-label="排名调整">
-              <button class="btn small" type="button" data-move="${item.id}" data-dir="-1">↑</button>
-              <button class="btn small" type="button" data-move="${item.id}" data-dir="1">↓</button>
-              <button class="btn small" type="button" data-rank-jump="${item.id}">改名次</button>
-            </div>
-            <button class="btn small" type="button" data-edit="${item.id}">编辑</button>
-            <button class="btn small danger" type="button" data-delete="${item.id}">删除</button>
-          </div>
+          ${actions}
         </li>
       `;
     }
@@ -1052,6 +1271,7 @@
     }
 
     function openEditor(id = null) {
+      if (!requireAdmin()) return;
       editingId = id;
       const item = items.find(entry => entry.id === id);
       const defaultCategory = selectedCategory !== '全部' ? selectedCategory : CATEGORIES[0];
@@ -1086,11 +1306,12 @@
 
     function scheduleCoverSearch(immediate = false) {
       clearTimeout(coverSearchTimer);
-      if (!els.modal.classList.contains('show')) return;
+      if (!isAdmin || !els.modal.classList.contains('show')) return;
       coverSearchTimer = setTimeout(() => searchCoverCandidates(false), immediate ? 0 : 650);
     }
 
     async function searchCoverCandidates(manual = false) {
+      if (!requireAdmin()) return;
       const keyword = els.workName.value.trim();
       if (keyword.length < 2) {
         resetCoverCandidates('输入至少 2 个字后会自动查找候选封面。');
@@ -1154,7 +1375,7 @@
 
     function setTmdbToken() {
       const current = localStorage.getItem(TMDB_TOKEN_KEY) || '';
-      const next = prompt('请输入 TMDB API Read Access Token。\n只会保存在当前浏览器 localStorage，不会上传到别处。\n留空并确认可清除已保存的 token。', current);
+      const next = prompt('请输入 TMDB API Read Access Token。\n只会保存在当前浏览器 localStorage，不会上传到 Supabase。\n留空并确认可清除已保存的 token。', current);
       if (next === null) return;
       const value = next.trim();
       if (value) {
@@ -1165,7 +1386,6 @@
         alert('已清除 TMDB Token。');
       }
       updateCoverSourceTip();
-      scheduleCoverSearch(true);
     }
 
     async function fetchBangumiCandidates(keyword, category, signal) {
@@ -1186,44 +1406,47 @@
       if (!response.ok) throw new Error(`Bangumi API ${response.status}`);
       const payload = await response.json();
       const rawList = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.list) ? payload.list : [];
-      return rawList
-        .map(normalizeBangumiSubject)
-        .filter(item => item.cover)
-        .slice(0, 10);
+      return rawList.map(normalizeBangumiSubject).filter(item => item.cover).slice(0, 10);
     }
 
     async function fetchTmdbCandidates(keyword, category, signal) {
       const token = localStorage.getItem(TMDB_TOKEN_KEY);
       if (!token) throw new Error('TMDB_TOKEN_MISSING');
 
-      const endpoint = category === '电视剧' ? 'tv' : category === '电影' ? 'movie' : 'multi';
-      const zh = await fetchTmdbSearch(endpoint, keyword, 'zh-CN', token, signal);
-      let en = [];
-      if (zh.length < 4) en = await fetchTmdbSearch(endpoint, keyword, 'en-US', token, signal);
-
-      return [...zh, ...en]
-        .map(result => normalizeTmdbSubject(result, endpoint))
-        .filter(item => item.cover)
-        .slice(0, 10);
+      const endpoint = category === '电视剧' ? 'tv' : 'movie';
+      const typeLabel = category === '电视剧' ? '电视剧' : '电影';
+      const [zhPayload, enPayload] = await Promise.all([
+        fetchTmdbSearch(endpoint, keyword, 'zh-CN', token, signal),
+        fetchTmdbSearch(endpoint, keyword, 'en-US', token, signal).catch(() => ({ results: [] }))
+      ]);
+      const merged = mergeTmdbResults([...(zhPayload.results || []), ...(enPayload.results || [])]);
+      return merged.map(subject => normalizeTmdbSubject(subject, typeLabel)).filter(item => item.cover).slice(0, 10);
     }
 
     async function fetchTmdbSearch(endpoint, keyword, language, token, signal) {
       const url = new URL(`${TMDB_API_BASE}/search/${endpoint}`);
       url.searchParams.set('query', keyword);
-      url.searchParams.set('include_adult', 'false');
       url.searchParams.set('language', language);
-      url.searchParams.set('page', '1');
-      const response = await fetch(url.toString(), {
-        method: 'GET',
+      url.searchParams.set('include_adult', 'false');
+      const response = await fetch(url, {
         signal,
         headers: {
-          'Accept': 'application/json',
-          'Authorization': `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json'
         }
       });
       if (!response.ok) throw new Error(`TMDB API ${response.status}`);
-      const payload = await response.json();
-      return Array.isArray(payload?.results) ? payload.results : [];
+      return response.json();
+    }
+
+    function mergeTmdbResults(results) {
+      const map = new Map();
+      results.forEach(item => {
+        if (!item?.id) return;
+        const existing = map.get(item.id) || {};
+        map.set(item.id, { ...existing, ...item, poster_path: existing.poster_path || item.poster_path });
+      });
+      return [...map.values()];
     }
 
     function normalizeBangumiSubject(subject) {
@@ -1231,49 +1454,40 @@
       const cover = images.large || images.common || images.medium || images.grid || images.small || '';
       const title = subject.name_cn || subject.name || '未命名作品';
       const originalTitle = subject.name_cn && subject.name && subject.name_cn !== subject.name ? subject.name : '';
-      const meta = [bangumiTypeLabel(subject.type), subject.date || subject.air_date || '', 'Bangumi'].filter(Boolean).join(' · ');
+      const meta = [bangumiTypeLabel(subject.type), subject.date || subject.air_date || 'Bangumi'].filter(Boolean).join(' · ');
       return {
-        id: `bangumi-${subject.id}`,
+        id: `bangumi:${subject.id}`,
         title,
         originalTitle,
         meta,
         cover,
-        source: 'Bangumi',
-        summary: ''
+        source: 'Bangumi'
       };
     }
 
-    function normalizeTmdbSubject(subject, endpoint) {
-      const mediaType = subject.media_type || endpoint;
-      if (mediaType === 'person') return { cover: '' };
-      const isTv = mediaType === 'tv';
-      const title = isTv ? (subject.name || subject.original_name || '未命名剧集') : (subject.title || subject.original_title || '未命名电影');
-      const originalTitle = isTv ? subject.original_name : subject.original_title;
-      const date = isTv ? subject.first_air_date : subject.release_date;
-      const year = date ? String(date).slice(0, 4) : '';
-      const typeLabel = isTv ? '电视剧' : '电影';
+    function normalizeTmdbSubject(subject, typeLabel) {
+      const title = subject.title || subject.name || subject.original_title || subject.original_name || '未命名作品';
+      const originalTitle = subject.original_title || subject.original_name || '';
+      const date = subject.release_date || subject.first_air_date || '';
+      const year = date ? date.slice(0, 4) : '';
       return {
-        id: `tmdb-${mediaType}-${subject.id}`,
+        id: `tmdb:${subject.id}`,
         title,
         originalTitle: originalTitle && originalTitle !== title ? originalTitle : '',
         meta: [typeLabel, year, 'TMDB'].filter(Boolean).join(' · '),
         cover: subject.poster_path ? `${TMDB_IMAGE_BASE}${subject.poster_path}` : '',
-        source: 'TMDB',
-        summary: ''
+        source: 'TMDB'
       };
     }
 
     function dedupeCandidates(candidates) {
       const seen = new Set();
-      return candidates
-        .filter(item => item.cover)
-        .filter(item => {
-          const key = `${item.source || ''}-${item.id || item.cover}`;
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        })
-        .slice(0, 12);
+      return candidates.filter(item => {
+        const key = item.cover || `${item.source}:${item.id}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }).slice(0, 12);
     }
 
     function renderCoverCandidates(candidates) {
@@ -1343,8 +1557,9 @@
       els.coverPreview.onerror = () => { els.coverPreview.src = PLACEHOLDER; };
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
       event.preventDefault();
+      if (!requireAdmin()) return;
       const name = els.workName.value.trim();
       const category = els.workCategory.value;
       const score = clamp(Number(els.workScore.value), 0, 10);
@@ -1362,46 +1577,64 @@
         return;
       }
 
-      const now = Date.now();
-      const original = editingId ? items.find(item => item.id === editingId) : null;
-      const originalRank = original ? getRankInAll(original.id) : null;
-      const itemData = {
-        id: editingId || crypto.randomUUID(),
-        name,
-        category,
-        score,
-        cover,
-        review,
-        globalOrder: original?.globalOrder || getNextGlobalRank(),
-        createdAt: original?.createdAt || now,
-        updatedAt: now
-      };
+      const submit = els.form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      submit.textContent = '保存中…';
+      try {
+        const now = Date.now();
+        const original = editingId ? items.find(item => item.id === editingId) : null;
+        const originalRank = original ? getRankInAll(original.id) : null;
+        const itemData = {
+          id: editingId || crypto.randomUUID(),
+          name,
+          category,
+          score,
+          cover,
+          review,
+          globalOrder: original?.globalOrder || getNextGlobalRank(),
+          createdAt: original?.createdAt || now,
+          updatedAt: now
+        };
 
-      items = items.filter(item => item.id !== itemData.id);
-      if (hasRequestedRank) {
-        insertItemAtRank(itemData, requestedRank);
-      } else if (originalRank) {
-        insertItemAtRank(itemData, originalRank);
-      } else {
-        insertItemByScore(itemData);
+        items = items.filter(item => item.id !== itemData.id);
+        if (hasRequestedRank) {
+          insertItemAtRank(itemData, requestedRank);
+        } else if (originalRank) {
+          insertItemAtRank(itemData, originalRank);
+        } else {
+          insertItemByScore(itemData);
+        }
+        normalizeOrders();
+        await persistAllItems();
+        closeEditor();
+        renderCategoryControls();
+        els.sortSelect.value = 'rank';
+        render();
+      } catch (error) {
+        alert('保存失败：' + error.message);
+      } finally {
+        submit.disabled = false;
+        submit.textContent = '保存作品';
       }
-      normalizeOrders();
-      saveItems();
-      closeEditor();
-      renderCategoryControls();
-      els.sortSelect.value = 'rank';
-      render();
     }
 
-    function deleteItem(id) {
+    async function deleteItem(id) {
+      if (!requireAdmin()) return;
       const item = items.find(entry => entry.id === id);
       if (!item) return;
       if (!confirm(`确定删除《${item.name}》吗？`)) return;
-      items = items.filter(entry => entry.id !== id);
-      normalizeOrders();
-      saveItems();
-      renderCategoryControls();
-      render();
+      const previous = [...items];
+      try {
+        items = items.filter(entry => entry.id !== id);
+        normalizeOrders();
+        await deleteRowsByIds([id]);
+        await persistAllItems();
+        renderCategoryControls();
+        render();
+      } catch (error) {
+        items = previous;
+        alert('删除失败：' + error.message);
+      }
     }
 
     function exportJson() {
@@ -1415,32 +1648,37 @@
     }
 
     function importJson(event) {
+      if (!requireAdmin()) return;
       const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
+        const previous = [...items];
+        const previousIds = previous.map(item => item.id);
         try {
           const imported = JSON.parse(reader.result);
           if (!Array.isArray(imported)) throw new Error('JSON 顶层必须是数组。');
           items = imported.map(item => ({
-            id: item.id || crypto.randomUUID(),
+            id: isUuid(item.id) ? item.id : crypto.randomUUID(),
             category: CATEGORIES.includes(item.category) ? item.category : CATEGORIES[0],
             name: String(item.name || '').trim() || '未命名作品',
             score: clamp(Number(item.score || 0), 0, 10),
             order: Number(item.order || 0),
-            globalOrder: Number(item.globalOrder || 0),
+            globalOrder: Number(item.globalOrder || item.rank_order || 0),
             cover: item.cover || PLACEHOLDER,
             review: String(item.review || '还没有写评价。'),
             createdAt: item.createdAt || Date.now(),
-            updatedAt: item.updatedAt || Date.now()
+            updatedAt: Date.now()
           }));
           items = normalizeItems(items);
-          saveItems();
+          await deleteRowsByIds(previousIds);
+          await persistAllItems();
           selectedCategory = '全部';
           renderCategoryControls();
           render();
-          alert('导入完成。');
+          alert('导入完成，数据已写入 Supabase。');
         } catch (error) {
+          items = previous;
           alert('导入失败：' + error.message);
         } finally {
           event.target.value = '';
@@ -1449,18 +1687,27 @@
       reader.readAsText(file, 'utf-8');
     }
 
-    function resetDemo() {
-      if (!confirm('这会覆盖当前本地数据，确定恢复示例数据吗？')) return;
-      items = normalizeItems(demoItems.map(item => ({ ...item, id: crypto.randomUUID(), createdAt: Date.now(), updatedAt: Date.now() })));
-      saveItems();
-      selectedCategory = '全部';
-      renderCategoryControls();
-      render();
+    async function resetDemo() {
+      if (!requireAdmin()) return;
+      if (!confirm('这会覆盖当前 Supabase 数据，确定恢复示例数据吗？')) return;
+      const previous = [...items];
+      try {
+        const previousIds = previous.map(item => item.id);
+        items = normalizeItems(demoItems.map(item => ({ ...item, id: crypto.randomUUID(), createdAt: Date.now(), updatedAt: Date.now() })));
+        await deleteRowsByIds(previousIds);
+        await persistAllItems();
+        selectedCategory = '全部';
+        renderCategoryControls();
+        render();
+      } catch (error) {
+        items = previous;
+        alert('恢复示例失败：' + error.message);
+      }
     }
 
     function normalizeItems(sourceItems) {
       const prepared = sourceItems.map((item, index) => ({
-        id: item.id || crypto.randomUUID(),
+        id: isUuid(item.id) ? item.id : crypto.randomUUID(),
         category: CATEGORIES.includes(item.category) ? item.category : CATEGORIES[0],
         name: String(item.name || '').trim() || '未命名作品',
         score: clamp(Number(item.score || 0), 0, 10),
@@ -1468,8 +1715,10 @@
         globalOrder: Number.isFinite(Number(item.globalOrder)) && Number(item.globalOrder) > 0 ? Number(item.globalOrder) : null,
         cover: item.cover || PLACEHOLDER,
         review: String(item.review || '还没有写评价。'),
-        createdAt: item.createdAt || Date.now(),
-        updatedAt: item.updatedAt || Date.now(),
+        source: item.source || '',
+        externalId: item.externalId || '',
+        createdAt: timeValue(item.createdAt) || Date.now(),
+        updatedAt: timeValue(item.updatedAt) || Date.now(),
         _index: index
       }));
 
@@ -1479,7 +1728,6 @@
         const bg = b.globalOrder ?? Number.POSITIVE_INFINITY;
         if (ag !== bg) return ag - bg;
 
-        // 兼容旧数据：如果完全没有全站顺序，就用旧的分类顺序生成一条初始全站榜。
         if (allMissingGlobalOrder) {
           const categoryDiff = categorySortIndex(a.category) - categorySortIndex(b.category);
           if (categoryDiff !== 0) return categoryDiff;
@@ -1549,10 +1797,6 @@
       return getItemsInAll().length + 1;
     }
 
-    function getNextRankForCategory(category) {
-      return getNextGlobalRank();
-    }
-
     function insertItemAtRank(itemData, requestedRank) {
       const group = getItemsInAll().filter(item => item.id !== itemData.id);
       const index = Math.max(0, Math.min(requestedRank - 1, group.length));
@@ -1572,38 +1816,41 @@
       normalizeOrders();
     }
 
-    function moveItem(id, direction) {
-      normalizeOrders();
-      const item = items.find(entry => entry.id === id);
-      if (!item) return;
-
-      const group = getItemsInAll();
-      const index = group.findIndex(entry => entry.id === id);
-      const targetIndex = index + direction;
-      if (index < 0 || targetIndex < 0 || targetIndex >= group.length) return;
-      [group[index], group[targetIndex]] = [group[targetIndex], group[index]];
-      group.forEach((entry, orderIndex) => {
-        entry.globalOrder = orderIndex + 1;
-        entry.updatedAt = entry.id === id ? Date.now() : entry.updatedAt;
-      });
-      items = group;
-      normalizeOrders();
-      saveItems();
-      els.sortSelect.value = 'rank';
-      renderCategoryControls();
-      render();
+    async function moveItem(id, direction) {
+      if (!requireAdmin()) return;
+      const previous = [...items];
+      try {
+        normalizeOrders();
+        const group = getItemsInAll();
+        const index = group.findIndex(entry => entry.id === id);
+        const targetIndex = index + direction;
+        if (index < 0 || targetIndex < 0 || targetIndex >= group.length) return;
+        [group[index], group[targetIndex]] = [group[targetIndex], group[index]];
+        group.forEach((entry, orderIndex) => {
+          entry.globalOrder = orderIndex + 1;
+          entry.updatedAt = entry.id === id ? Date.now() : entry.updatedAt;
+        });
+        items = group;
+        normalizeOrders();
+        await persistAllItems();
+        els.sortSelect.value = 'rank';
+        renderCategoryControls();
+        render();
+      } catch (error) {
+        items = previous;
+        alert('调整排名失败：' + error.message);
+      }
     }
 
-    function promptRank(id) {
+    async function promptRank(id) {
+      if (!requireAdmin()) return;
       normalizeOrders();
       const item = items.find(entry => entry.id === id);
       if (!item) return;
 
       const currentRank = getRankInAll(id);
       const maxRank = getItemsInAll().length;
-      const answer = prompt(`把《${item.name}》移动到全站第几名？
-可输入 1 到 ${maxRank}
-各分类名次会根据全站顺序自动重算。`, String(currentRank));
+      const answer = prompt(`把《${item.name}》移动到全站第几名？\n可输入 1 到 ${maxRank}\n各分类名次会根据全站顺序自动重算。`, String(currentRank));
       if (answer === null) return;
       const targetRank = Math.max(1, Math.min(maxRank, Math.floor(Number(answer))));
       if (!Number.isFinite(targetRank)) {
@@ -1611,24 +1858,41 @@
         return;
       }
 
-      const group = getItemsInAll().filter(entry => entry.id !== id);
-      group.splice(targetRank - 1, 0, { ...item, updatedAt: Date.now() });
-      group.forEach((entry, orderIndex) => { entry.globalOrder = orderIndex + 1; });
-      items = group;
-      normalizeOrders();
-      saveItems();
-      els.sortSelect.value = 'rank';
-      renderCategoryControls();
-      render();
+      const previous = [...items];
+      try {
+        const group = getItemsInAll().filter(entry => entry.id !== id);
+        group.splice(targetRank - 1, 0, { ...item, updatedAt: Date.now() });
+        group.forEach((entry, orderIndex) => { entry.globalOrder = orderIndex + 1; });
+        items = group;
+        normalizeOrders();
+        await persistAllItems();
+        els.sortSelect.value = 'rank';
+        renderCategoryControls();
+        render();
+      } catch (error) {
+        items = previous;
+        alert('改名次失败：' + error.message);
+      }
     }
 
     function clamp(value, min, max) {
       return Math.min(max, Math.max(min, value));
     }
 
+    function timeValue(value) {
+      if (!value) return 0;
+      if (typeof value === 'number') return value;
+      const parsed = Date.parse(value);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
     function formatDate(timestamp) {
       if (!timestamp) return '未知';
-      return new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(timestamp));
+      return new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' }).format(new Date(timeValue(timestamp)));
+    }
+
+    function isUuid(value) {
+      return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ''));
     }
 
     function escapeHtml(value) {
@@ -1645,6 +1909,7 @@
     }
 
     init();
+
   </script>
 </body>
 </html>
